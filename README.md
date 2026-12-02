@@ -10,6 +10,14 @@ The application uses a dataset of vehicle specifications and fuel consumption da
 - **Explainable AI (XAI)** – provides additional information about the criteria, retrieved records and reasoning behind generated answers.
 - **Three RAG approaches** – includes Baseline, Basic RAG and Advanced RAG implementations.
 
+## RAG Approaches
+
+The project implements three approaches with increasing levels of retrieval and processing complexity:
+
+- **Baseline** – uses an LLM without retrieving information from the dataset.
+- **Basic RAG** – retrieves relevant vehicle records using semantic similarity search and uses them as context for the LLM.
+- **Advanced RAG** – extends Basic RAG with metadata filtering for recommendations and dedicated vehicle matching with deterministic Python-based calculations for comparisons.
+
 ## Application
 
 ![Car Assistant application](resources/car-assistant.png)
