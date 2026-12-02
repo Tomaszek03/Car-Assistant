@@ -1,73 +1,111 @@
-# Vehicle RAG preparation pipeline
+# Car Assistant
 
-## Files
-- `src/prepareRecords.py` — reads the cleaned CSV and exports one semantic text document plus scalar metadata per row to `artifacts/vehicle_records.jsonl`.
-- `src/buildVectorDb.py` — creates embeddings with Sentence Transformers and persists them in ChromaDB.
-- `src/verifySearch.py` — runs example semantic searches, including an exact metadata-filtered example, and prints retrieved documents, metadata, and distances.
-- `data/50_test_questions_reference_answers.csv` — 50 dataset-grounded evaluation questions, reference answers, and provenance/filter notes.
-- `src/baseline/`, `src/basic_rag/`, `src/advanced_rag/` — the three compared assistant variants.
-- `src/experiment.py` — shared runner that asks a variant all 50 test questions and saves the answers and retrieved contexts to `artifacts/<variant>_results.csv`.
-- `app/app.py` — Streamlit web UI (Car Assistant) for the Advanced RAG variant; `app/assets/background.jpg` is its background image.
-- `requirements.txt` — Python dependencies.
-- `report_notes.md` — report-ready methodology and explanation.
+A vehicle recommendation and comparison assistant powered by Large Language Models (LLMs) and Retrieval-Augmented Generation (RAG).
 
-## Run (Python 3.10–3.12 recommended)
-The source dataset should be at `data/Fuel_Consumption_2000-2022.csv`. Run these commands from the project root:
+The application uses a dataset of vehicle specifications and fuel consumption data from 2000–2022 to provide recommendations based on user-defined criteria and compare selected vehicles in terms of fuel consumption and CO₂ emissions.
+## Features
+
+- **Vehicle recommendations** – suggests vehicles based on criteria such as model year, vehicle class, engine size, transmission and fuel consumption.
+- **Vehicle comparisons** – compares selected vehicles using structured dataset information, including fuel consumption and CO₂ emissions.
+- **Explainable AI (XAI)** – provides additional information about the criteria, retrieved records and reasoning behind generated answers.
+- **Three RAG approaches** – includes Baseline, Basic RAG and Advanced RAG implementations.
+
+## Application
+
+![Car Assistant application](resources/car-assistant.png)
+
+## Tech Stack
+
+- **Python** – core application logic
+- **Streamlit** – web interface
+- **Ollama (Qwen3 1.7B)** – local LLM inference
+- **ChromaDB** – vector database
+- **Sentence Transformers (all-MiniLM-L6-v2)** – text embeddings
+- **Pandas** – data processing and structured comparisons
+
+## Getting Started
+
+### Prerequisites
+
+- Python 3.10–3.12
+- [Ollama](https://ollama.com/) installed and running
+- `qwen3:1.7b` model downloaded
+
+### Installation
+
+Clone the repository and navigate to the project directory:
+
+```bash
+git clone https://github.com/Tomaszek03/Car-Assistant.git
+cd CarAssistant
+```
+
+Create and activate a virtual environment:
 
 ```bash
 python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# macOS/Linux:
-# source .venv/bin/activate
+
+# Windows
+.venv\Scripts\activate
+
+# Linux / macOS
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
+```
+
+### Data Preparation
+
+Download the dataset from [Kaggle – Fuel Consumption 2000–2022](https://www.kaggle.com/datasets/ahmettyilmazz/fuel-consumption) and place it in the `data/` directory.
+
+Make sure the downloaded CSV file is named `Fuel_Consumption_2000-2022.csv`, as expected by the data preparation script.
+
+Run the following commands to clean the dataset, prepare records and build the vector database:
+
+```bash
 python -m src.dataPreparation
 python -m src.prepareRecords
 python -m src.buildVectorDb
-python -m src.verifySearch
 ```
 
-The first embedding-model run downloads `sentence-transformers/all-MiniLM-L6-v2` and therefore requires internet access. Later runs can use the local model cache. ChromaDB and generated files are stored under `artifacts/`.
+The data preparation script generates `Fuel_Consumption_2000-2022_cleaned.csv`. The first run of the embedding model downloads `all-MiniLM-L6-v2` and requires an internet connection.
+### Running the Application
 
-## Running the experiments
-Requires a running Ollama server with `qwen3:1.7b` pulled.
+Make sure Ollama is running and the required model is available:
 
 ```bash
-python runBaseline.py
-python runBasicRAG.py
-python runAdvancedRAG.py
+ollama pull qwen3:1.7b
 ```
 
-Quick checks of Advanced RAG components:
-
-```bash
-python -m src.advanced_rag.test.testQueryExtractor   # criteria / filters, no LLM
-python -m src.advanced_rag.test.testVehicleMatching  # comparison retrieval, no LLM
-python -m src.advanced_rag.test.testAdvancedRAG      # end-to-end, needs Ollama
-```
-
-## Web UI (Car Assistant)
-A simple local Streamlit interface for the Advanced RAG variant. Prerequisites: dependencies installed (`pip install -r requirements.txt`, includes `streamlit`), the vector database built (`python -m src.buildVectorDb`) and a running Ollama server with `qwen3:1.7b` pulled.
-
-Launch from the project root:
+Start the Streamlit application:
 
 ```bash
 streamlit run app/app.py
 ```
 
-Streamlit opens the app in the browser (by default http://localhost:8501). Then:
-1. Type a question, e.g. *"Can you suggest a 2015 wagon with combined consumption under 6 L/100 km?"* or *"Which has lower CO2 emissions: a 2009 Porsche Cayenne Turbo or a 2022 Volvo XC90 T6 AWD?"* (in comparisons, start each vehicle with its model year).
-2. Click **Generate answer**. The answer appears in the **Answer** section.
-3. Expand **Why this answer?** to see the question type, extracted criteria, compared metrics and results, retrieved records and timings.
+The application will be available at:
 
-Every query is appended to `artifacts/app_queries.csv` (question, answer, status, message, criteria, retrieved record ids, comparison, timings, error). The first query loads the embedding model and may take a while.
+`http://localhost:8501`
 
-## Advanced RAG
-- **Recommendations:** `QueryExtractor.extract` finds criteria (year, class, engine size, cylinders, gearbox, consumption/CO2 limits), `build_where` turns them into a ChromaDB filter and semantic search runs only on the matching records.
-- **Comparisons:** `QueryExtractor.extract_comparison` splits the question into vehicle mentions (each starts with a model year) and detects the compared metrics. `VehicleMatcher` scores records of that year by base model name, make, variant words, engine size and gearbox, and picks the best one. The values are compared in Python and the LLM only phrases the answer.
+## Project Structure
 
-## Important methodological notes
-- A CSV row is treated as one vehicle configuration. The same year/make/model can occur more than once because transmission/fuel/configuration differs.
-- Metadata stores the dataset's fuel code (e.g. `X`, `Z`, `E`, `D`, `N`) as-is; do not interpret codes unless the dataset's own documentation is included in the experiment.
-- Semantic retrieval is not a substitute for exact numeric filtering/aggregation. For questions asking for counts, means, minima, or comparisons, use pandas/structured queries against the source data or retrieve candidate rows and calculate from them. A vector database alone does not guarantee exact aggregate answers.
-- The test set's reference answers are generated from the supplied cleaned CSV, not guessed from general vehicle knowledge. Keep all three experimental variants on the same 50 questions.
+```text
+CarAssistant/
+├── app/                  # Streamlit web application
+│   └── assets/           # Application assets
+├── data/                 # Source dataset and evaluation data
+├── artifacts/            # Vector database and generated results
+├── src/
+│   ├── baseline/         # Baseline implementation
+│   ├── basic_rag/        # Basic RAG implementation
+│   ├── advanced_rag/     # Advanced RAG implementation
+│   ├── prepareRecords.py # Dataset preparation for RAG
+│   ├── buildVectorDb.py  # Vector database creation
+│   └── experiment.py     # Evaluation experiment runner
+├── requirements.txt
+└── README.md
+```
