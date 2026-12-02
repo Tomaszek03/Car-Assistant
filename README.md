@@ -18,6 +18,8 @@ The project implements three approaches with increasing levels of retrieval and 
 - **Basic RAG** – retrieves relevant vehicle records using semantic similarity search and uses them as context for the LLM.
 - **Advanced RAG** – extends Basic RAG with metadata filtering for recommendations and dedicated vehicle matching with deterministic Python-based calculations for comparisons.
 
+The application uses the Advanced RAG approach. All three variants can also be executed independently from the command line for experimentation and evaluation.
+
 ## Application
 
 ![Car Assistant application](resources/car-assistant.png)
