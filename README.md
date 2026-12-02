@@ -1,6 +1,6 @@
 # Car Assistant
 
-A vehicle recommendation and comparison assistant powered by Large Language Models (LLMs) and Retrieval-Augmented Generation (RAG).
+A vehicle recommendation and comparison assistant powered by Large Language Model (LLM) and Retrieval-Augmented Generation (RAG).
 
 The application uses a dataset of vehicle specifications and fuel consumption data from 2000–2022 to provide recommendations based on user-defined criteria and compare selected vehicles in terms of fuel consumption and CO₂ emissions.
 ## Features
