@@ -308,7 +308,7 @@ set_background()
 st.title("Car Assistant")
 st.write(
     "Ask for a vehicle recommendation or compare vehicles by fuel consumption "
-    "and CO2 emissions."
+    "and CO₂ emissions."
 )
 
 question = st.text_area(
